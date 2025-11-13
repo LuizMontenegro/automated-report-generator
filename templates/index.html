@@ -8,22 +8,71 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
 </head>
 <body>
-
-    <div class="container">
-        <header>
-            <h1>Gerador de Relatório Diário</h1>
-            <p>Clique no botão para baixar e processar a planilha de atividades.</p>
+    <div class="app-shell">
+        <header class="app-header">
+            <div>
+                <p class="app-eyebrow">Relatórios Inteligentes</p>
+                <h1>Gerador de Relatório Diário</h1>
+                <p class="app-subtitle">
+                    Automatize o download da planilha, filtre tarefas do dia e receba um Word pronto para enviar.
+                </p>
+            </div>
+            <div class="header-meta">
+                <div>
+                    <span class="meta-label">Status</span>
+                    <span class="meta-value badge badge-online">Pronto</span>
+                </div>
+                <div>
+                    <span class="meta-label">Última Execução</span>
+                    <span class="meta-value" id="last-run">—</span>
+                </div>
+            </div>
         </header>
 
-        <main>
-            <button id="start-btn">
-                <span class="icon">&#9658;</span> Iniciar Automação
-            </button>
-            
-            <div class="log-container">
-                <h3>Log de Atividades</h3>
-                <pre id="log-area">Pronto para começar...</pre>
-            </div>
+        <main class="content-grid">
+            <section class="panel panel-form">
+                <div class="logo-card">
+                    <div class="logo-mark">RG</div>
+                    <div>
+                        <p class="logo-title">Relatório Automatizado</p>
+                        <p class="logo-desc">Integração com Google Sheets + Word</p>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="file-link-input">Link de Compartilhamento da Planilha</label>
+                    <input type="text" id="file-link-input" placeholder="Cole o link completo do Google Sheets">
+                    <small class="help-text">
+                        Recomendado usar o link “Qualquer pessoa com o link pode visualizar”.
+                    </small>
+                    <div class="error-message" id="error-msg"></div>
+                </div>
+
+                <div class="quick-tips">
+                    <p class="tips-title">Checklist rápido</p>
+                    <ul>
+                        <li>Garanta que a planilha esteja publicada/compartilhada.</li>
+                        <li>Mantenha a primeira coluna com datas e o padrão usado pela automação.</li>
+                        <li>Deixe o aplicativo aberto até o download do Word ser concluído.</li>
+                    </ul>
+                </div>
+
+                <button id="start-btn">
+                    <span class="icon">&#9658;</span>
+                    Gerar Relatório
+                </button>
+            </section>
+
+            <section class="panel panel-log">
+                <div class="panel-header">
+                    <div>
+                        <h3>Log de Atividades</h3>
+                        <p class="panel-subtitle">Acompanhe cada etapa em tempo real.</p>
+                    </div>
+                    <span class="log-status badge badge-idle" id="log-status">Aguardando início</span>
+                </div>
+                <pre id="log-area">Aguardando início...</pre>
+            </section>
         </main>
     </div>
 

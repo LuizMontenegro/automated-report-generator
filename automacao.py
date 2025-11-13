@@ -1,3 +1,4 @@
+# --- Imports Nativos do Python ---
 import subprocess
 import sys
 import os
@@ -6,7 +7,10 @@ import io
 from datetime import date
 import tkinter as tk
 from tkinter import filedialog
+import re
 
+# --- Verificador e Instalador de Dependências ---
+# (O código 'install_dependencies' é o mesmo, não precisa mudar)
 REQUIRED_PACKAGES = {
     'requests': 'requests',
     'pandas': 'pandas',
@@ -18,10 +22,6 @@ REQUIRED_PACKAGES = {
 }
 
 def install_dependencies():
-    """
-    Verifica se as dependências estão instaladas e, se não estiverem,
-    tenta instalá-las usando pip.
-    """
     print("Verificando dependências...")
     try:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "pip"], 
@@ -44,13 +44,14 @@ def install_dependencies():
                 all_installed = False
     return all_installed
 
+# --- Executa o Instalador ANTES de tudo ---
 print("Iniciando verificação de dependências...")
 if not install_dependencies():
     print("\nErro crítico: Não foi possível instalar as dependências necessárias.")
-    print("Por favor, tente instalar manualmente e execute o script novamente.")
     sys.exit(1)
-print("Verificação de dependências concluída. Todas as bibliotecas estão prontas.")
+print("Verificação de dependências concluída.")
 
+# --- AGORA importamos as bibliotecas externas ---
 try:
     import webview
     from flask import Flask, render_template
@@ -62,39 +63,81 @@ except ImportError as e:
     print(f"Erro fatal: Mesmo após a instalação, não foi possível importar a biblioteca: {e}")
     sys.exit(1)
 
-FILE_ID = "1b16FmMknGnW9Zeh9Toj2LKysz9v3LenB"
-DOWNLOAD_URL = f"https://drive.google.com/uc?export=download&id={FILE_ID}"
-
+# --- Configuração do Servidor Web ---
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'secret!'
+app.config['SECRET_KEY'] = 'uma-chave-secreta-muito-forte'
 socketio = SocketIO(app)
 window = None
 
+# --- Lógica de Automação ---
+
 def log_status(message):
-    """Envia uma mensagem de log para a interface via Socket.IO"""
     print(message)
     socketio.emit('log', {'data': message})
 
 def show_alert(message, type='info'):
-    """Envia um alerta para a interface via Socket.IO"""
     print(f"Alerta: {message}")
     socketio.emit('show_alert', {'message': message, 'type': type})
 
-def run_automation_logic():
-    """Função principal que é executada em uma thread separada."""
-    
+# --- FUNÇÃO DE EXTRAÇÃO FOI REMOVIDA ---
+
+FILE_ID_PATTERNS = [
+    r'/d/([a-zA-Z0-9_-]{25,})',
+    r'id=([a-zA-Z0-9_-]{25,})'
+]
+
+def extract_file_id(file_link):
+    """Extrai o ID do Google Drive a partir de um link ou devolve None."""
+    if not file_link:
+        return None
+
+    file_link = file_link.strip()
+
+    # Se o usuário ainda enviar apenas o ID, aceitamos como fallback
+    if re.fullmatch(r'[a-zA-Z0-9_-]{25,}', file_link):
+        return file_link
+
+    for pattern in FILE_ID_PATTERNS:
+        match = re.search(pattern, file_link)
+        if match:
+            return match.group(1)
+    return None
+
+def run_automation_logic(file_link):
+    """Função principal que agora recebe o link completo do frontend."""
+
     try:
-        log_status(f"Baixando arquivo Excel do Google Drive...")
+        file_id = extract_file_id(file_link)
+        if not file_id:
+            log_status(f"Link inválido. Não foi possível extrair o ID: {file_link}")
+            show_alert("Link inválido. Envie o link completo de compartilhamento do Google.", 'error')
+            socketio.emit('task_finished')
+            return
+
+        log_status(f"Link recebido. ID extraído: {file_id}")
+        download_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+
+        # 2. Baixar o arquivo Excel
+        log_status(f"Baixando arquivo do Google Drive...")
         headers = {'User-Agent': 'Mozilla/5.0'}
-        response = requests.get(DOWNLOAD_URL, headers=headers)
+        response = requests.get(download_url, headers=headers)
+        
+        if "text/html" in response.headers.get('Content-Type', ''):
+            log_status("Erro: O download falhou. O link está correto? O arquivo é público?")
+            show_alert("Falha no download. Verifique se o link está correto e se o arquivo é público.", 'error')
+            socketio.emit('task_finished')
+            return
+            
         response.raise_for_status()
         log_status("Download concluído. Arquivo em memória.")
 
+        # 3. Carregar o arquivo (Lógica de processamento é a mesma)
         file_in_memory = io.BytesIO(response.content)
         xls = pd.ExcelFile(file_in_memory)
         sheet_names = xls.sheet_names
         log_status(f"Abas encontradas: {', '.join(sheet_names)}")
 
+        # 4. Preparar dados
         today_str = date.today().strftime("%d/%m/%Y")
         log_status(f"Procurando tarefas para hoje: {today_str}")
         
@@ -102,6 +145,7 @@ def run_automation_logic():
         doc.add_heading(f'Resumo de Atividades - {today_str}', level=0)
         total_tasks_found = 0
 
+        # 5. Iterar por todas as abas (mesma lógica de antes)
         for sheet_name in sheet_names:
             log_status(f"\nProcessando aba: '{sheet_name}'...")
             try:
@@ -136,20 +180,19 @@ def run_automation_logic():
             socketio.emit('task_finished')
             return
 
+        # 6. Salvar o arquivo .docx (usando tkinter)
         log_status("\nProcessamento concluído. Solicitando local para salvar...")
-
-        log_status("Abrindo diálogo para salvar arquivo...")
         
         root_tk = tk.Tk()
         root_tk.withdraw()
-        root_tk.attributes('-topmost', True) 
+        root_tk.attributes('-topmost', True)
         
         file_path = filedialog.asksaveasfilename(
             initialfile=f'Resumo_Atividades_{date.today().strftime("%Y-%m-%d")}.docx',
             defaultextension=".docx",
             filetypes=[("Documentos Word", "*.docx"), ("Todos os Arquivos", "*.*")]
         )
-        root_tk.destroy() 
+        root_tk.destroy()
 
         if file_path:
             doc.save(file_path)
@@ -160,25 +203,34 @@ def run_automation_logic():
 
     except requests.exceptions.HTTPError as e:
         log_status(f"Erro de HTTP ao baixar o arquivo: {e}")
-        show_alert(f"Não foi possível baixar o arquivo. Verifique se o link está público.\nErro: {e}", 'error')
+        show_alert(f"Não foi possível baixar o arquivo. O link está correto e o arquivo é público?", 'error')
     except Exception as e:
         log_status(f"Ocorreu um erro inesperado: {e}")
         import traceback
         log_status(traceback.format_exc())
         show_alert(f"Ocorreu um erro inesperado:\n{e}", 'error')
     finally:
-        socketio.emit('task_finished')
+        socketio.emit('task_finished') # Reativa o botão
 
+# --- Rotas do Flask e Eventos do Socket.IO ---
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
 @socketio.on('start_automation')
-def handle_start_automation():
-    log_status("Comando 'start_automation' recebido. Iniciando thread...")
-    threading.Thread(target=run_automation_logic).start()
+def handle_start_automation(data):
+    """Recebe o clique do botão e o link da planilha."""
+    file_link = data.get('file_link')
+    if not file_link:
+        log_status("Erro: O frontend não enviou o link da planilha.")
+        show_alert("Ocorreu um erro interno: link não recebido.", 'error')
+        return
 
+    log_status("Comando 'start_automation' recebido. Iniciando thread...")
+    threading.Thread(target=run_automation_logic, args=(file_link,)).start()
+
+# --- Ponto de Entrada do Script ---
 if __name__ == '__main__':
-    window = webview.create_window('Gerador de Relatório Diário', app, width=800, height=600)
+    window = webview.create_window('Gerador de Relatório Diário', app, width=800, height=700)
     webview.start(debug=True)
