@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Relatório</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Gerador de Relatório Diário</h1>
+            <p>Clique no botão para baixar e processar a planilha de atividades.</p>
+        </header>
+
+        <main>
+            <button id="start-btn">
+                <span class="icon">&#9658;</span> Iniciar Automação
+            </button>
+            
+            <div class="log-container">
+                <h3>Log de Atividades</h3>
+                <pre id="log-area">Pronto para começar...</pre>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

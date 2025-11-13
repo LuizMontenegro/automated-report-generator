@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background-color: #f4f7f6;
+    color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 700px;
+    background-color: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+header {
+    background-color: #007bff; 
+    color: white;
+    padding: 30px;
+    text-align: center;
+}
+
+header h1 {
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+header p {
+    font-weight: 300;
+    opacity: 0.9;
+}
+
+main {
+    padding: 30px;
+}
+
+#start-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 15px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+    background-color: #28a745; 
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+}
+
+#start-btn .icon {
+    margin-right: 10px;
+    font-size: 14px;
+}
+
+#start-btn:hover {
+    background-color: #218838;
+}
+
+#start-btn:disabled {
+    background-color: #6c757d; 
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.log-container {
+    border: 1px solid #e0e0e0;
+    border-radius: 5px;
+}
+
+.log-container h3 {
+    font-weight: 700;
+    padding: 15px 20px;
+    background-color: #f9f9f9;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+#log-area {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    height: 300px;
+    overflow-y: scroll;
+    padding: 20px;
+    background-color: #fff;
+    white-space: pre-wrap; 
+    word-wrap: break-word;
+}
